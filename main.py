@@ -1,6 +1,7 @@
 """Main entry point for JFET DC Bias & Headroom Analyzer.
 
-Milestone 1: Prompt CLI inputs, validate, compute transfer curve, and render plot.
+Milestone 2: Prompt CLI inputs, validate, compute transfer curve & Q-point,
+calculate DC bias & headroom, assess operating status, and render analysis plot.
 """
 
 from __future__ import annotations
@@ -8,7 +9,10 @@ import sys
 from src.jfet_calc import (
     validate_inputs,
     calculate_transfer_curve,
-    plot_base_curve,
+    solve_q_point,
+    calculate_dc_bias_and_headroom,
+    assess_status,
+    plot_bias_analysis,
 )
 
 
@@ -23,7 +27,7 @@ def prompt_float(prompt_text: str) -> float:
 
 def main() -> None:
     print("=" * 60)
-    print("   N-Channel JFET Analyzer (Milestone 1: Transfer Curve)")
+    print("   N-Channel JFET Self-Bias & Headroom Analyzer")
     print("=" * 60)
     print("Please enter the circuit and device parameters:")
 
@@ -43,17 +47,55 @@ def main() -> None:
         sys.exit(1)
 
     print("\n[INFO] Inputs validated successfully.")
-    print(f"       IDSS = {idss:.3f} mA, VP = {vp:.3f} V")
-    print(f"       VDD = {vdd:.3f} V, RD = {rd:.3f} kΩ, RS = {rs:.3f} kΩ")
 
-    # Milestone 1: Calculate Shockley transfer curve
-    print("[INFO] Computing Shockley transfer curve...")
+    # 1. Calculate Shockley transfer curve
     vgs_vals, id_vals = calculate_transfer_curve(idss, vp)
 
-    # Plot base curve and export to PNG
-    print("[INFO] Generating base transfer curve plot...")
-    plot_base_curve(vgs_vals, id_vals, vp, idss, output_filename="jfet_bias_plot.png")
-    print("[INFO] Plot saved to 'jfet_bias_plot.png' and displayed.")
+    # 2. Solve operating Q-point
+    try:
+        vgsq, idq = solve_q_point(idss, vp, rs)
+    except RuntimeError as err:
+        print(f"\n[ERROR] Solver failed: {err}")
+        sys.exit(1)
+
+    # 3. Calculate DC bias and headroom
+    bias = calculate_dc_bias_and_headroom(idss, vp, vdd, rd, rs, vgsq, idq)
+
+    # 4. Assess 3-tier status
+    status = assess_status(bias["vdsq"], bias["lower_headroom"])
+
+    # 5. Print clean console summary
+    print("\n" + "=" * 60)
+    print("                 DC BIAS & HEADROOM SUMMARY")
+    print("=" * 60)
+    print("  Operating Q-Point:")
+    print(f"    VGSQ           : {vgsq:10.3f} V")
+    print(f"    IDQ            : {idq:10.3f} mA")
+    print("\n  DC Node Voltages:")
+    print(f"    VSQ            : {bias['vsq']:10.3f} V")
+    print(f"    VDQ            : {bias['vdq']:10.3f} V")
+    print(f"    VDSQ           : {bias['vdsq']:10.3f} V")
+    print("\n  Voltage Headrooms:")
+    print(f"    Upper Headroom : {bias['upper_headroom']:10.3f} V  (VDD - VDQ)")
+    print(f"    Lower Headroom : {bias['lower_headroom']:10.3f} V  (VDSQ - (VGSQ - VP))")
+    print("\n  Operating Status : " + status)
+    print("=" * 60)
+
+    # 6. Render and export analysis plot
+    print("\n[INFO] Saving plot to 'jfet_bias_plot.png' (dpi=150) and rendering...")
+    plot_bias_analysis(
+        vgs_vals=vgs_vals,
+        id_vals=id_vals,
+        vp=vp,
+        idss=idss,
+        rs=rs,
+        vgsq=vgsq,
+        idq=idq,
+        status=status,
+        lower_headroom=bias["lower_headroom"],
+        output_filename="jfet_bias_plot.png",
+    )
+    print("[INFO] Plot complete.")
 
 
 if __name__ == "__main__":
