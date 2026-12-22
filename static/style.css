@@ -1,0 +1,289 @@
+/* Lab 06: FET Bias & Q-Point Analyzer Styling */
+
+:root {
+  /* Dark Slate Theme (Default) */
+  --bg-main: #0b1120;
+  --bg-card: #111827;
+  --bg-card-hover: #172238;
+  --bg-elevated: #1e293b;
+  --bg-input: #0f172a;
+  --border-color: #1e293b;
+  --border-subtle: #334155;
+  --text-main: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --accent-cyan: #06b6d4;
+  --accent-cyan-glow: rgba(6, 182, 212, 0.25);
+  --accent-indigo: #6366f1;
+  --shadow-elevation: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5);
+
+  /* Status Colors */
+  --status-safe: #10b981;
+  --status-safe-bg: rgba(16, 185, 129, 0.12);
+  --status-safe-border: rgba(16, 185, 129, 0.35);
+  --status-safe-glow: rgba(16, 185, 129, 0.25);
+
+  --status-warn: #f59e0b;
+  --status-warn-bg: rgba(245, 158, 11, 0.12);
+  --status-warn-border: rgba(245, 158, 11, 0.35);
+  --status-warn-glow: rgba(245, 158, 11, 0.25);
+
+  --status-cutoff: #0ea5e9;
+  --status-cutoff-bg: rgba(14, 165, 233, 0.12);
+  --status-cutoff-border: rgba(14, 165, 233, 0.35);
+  --status-cutoff-glow: rgba(14, 165, 233, 0.25);
+
+  --status-crit: #f43f5e;
+  --status-crit-bg: rgba(244, 63, 94, 0.12);
+  --status-crit-border: rgba(244, 63, 94, 0.35);
+  --status-crit-glow: rgba(244, 63, 94, 0.25);
+
+  /* Plotly Theming */
+  --plot-bg: #111827;
+  --plot-grid: #1e293b;
+  --plot-text: #94a3b8;
+}
+
+html.light-mode {
+  --bg-main: #f8fafc;
+  --bg-card: #ffffff;
+  --bg-card-hover: #f1f5f9;
+  --bg-elevated: #f8fafc;
+  --bg-input: #f8fafc;
+  --border-color: #e2e8f0;
+  --border-subtle: #cbd5e1;
+  --text-main: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --accent-cyan: #0284c7;
+  --accent-cyan-glow: rgba(2, 132, 199, 0.2);
+  --accent-indigo: #4f46e5;
+  --shadow-elevation: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+
+  --status-safe-bg: rgba(16, 185, 129, 0.1);
+  --status-warn-bg: rgba(245, 158, 11, 0.1);
+  --status-cutoff-bg: rgba(14, 165, 233, 0.1);
+  --status-crit-bg: rgba(244, 63, 94, 0.1);
+
+  --plot-bg: #ffffff;
+  --plot-grid: #e2e8f0;
+  --plot-text: #475569;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.font-mono-numbers {
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-subtle);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* Card Styling */
+.app-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-elevation);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.app-card:hover {
+  border-color: var(--border-subtle);
+}
+
+/* Range Sliders */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  border-radius: 9999px;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #06b6d4;
+  cursor: pointer;
+  box-shadow: 0 0 10px var(--accent-cyan-glow);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+  background: #22d3ee;
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #06b6d4;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 0 10px var(--accent-cyan-glow);
+  transition: transform 0.15s ease;
+}
+
+input[type="range"]::-moz-range-thumb:hover {
+  transform: scale(1.2);
+  background: #22d3ee;
+}
+
+/* Status Pill Glows */
+.status-pill-safe {
+  color: var(--status-safe);
+  background-color: var(--status-safe-bg);
+  border: 1px solid var(--status-safe-border);
+  box-shadow: 0 0 15px var(--status-safe-glow);
+}
+
+.status-pill-warn {
+  color: var(--status-warn);
+  background-color: var(--status-warn-bg);
+  border: 1px solid var(--status-warn-border);
+  box-shadow: 0 0 15px var(--status-warn-glow);
+}
+
+.status-pill-cutoff {
+  color: var(--status-cutoff);
+  background-color: var(--status-cutoff-bg);
+  border: 1px solid var(--status-cutoff-border);
+  box-shadow: 0 0 15px var(--status-cutoff-glow);
+}
+
+.status-pill-crit {
+  color: var(--status-crit);
+  background-color: var(--status-crit-bg);
+  border: 1px solid var(--status-crit-border);
+  box-shadow: 0 0 15px var(--status-crit-glow);
+}
+
+/* Pulse Animation */
+@keyframes pulseGlow {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.2);
+    opacity: 0.65;
+  }
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 2s infinite ease-in-out;
+}
+
+/* SVG Schematic Styles */
+.schematic-wire {
+  stroke: var(--text-secondary);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+.schematic-wire-active {
+  stroke: var(--accent-cyan);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+.schematic-resistor {
+  stroke: #38bdf8;
+  stroke-width: 2;
+  fill: var(--bg-card);
+}
+
+.schematic-transistor {
+  stroke: #a855f7;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+.schematic-arrow {
+  fill: #a855f7;
+}
+
+.schematic-node {
+  fill: #06b6d4;
+}
+
+.schematic-ground {
+  stroke: var(--text-secondary);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.schematic-text {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  fill: var(--text-secondary);
+}
+
+.schematic-node-pill {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  fill: #38bdf8;
+}
+
+/* Monospace Derivation Log Styling */
+.derivation-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.25rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  transition: background-color 0.15s ease;
+}
+
+.derivation-line:hover {
+  background-color: var(--bg-card-hover);
+}
+
+.derivation-step-num {
+  color: var(--text-muted);
+  user-select: none;
+  flex-shrink: 0;
+  width: 1.75rem;
+}
+
+.derivation-text {
+  color: var(--text-main);
+  word-break: break-word;
+}

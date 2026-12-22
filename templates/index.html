@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FET Bias & Q-Point Analyzer | Lab 06 (EE01–EE09)</title>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            slate: {
+              850: '#111827',
+              900: '#0f172a',
+              950: '#0b1120',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Plotly.js CDN -->
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+
+  <!-- Custom Refinements -->
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body class="min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- ================= TOP SLIM HEADER ================= -->
+  <header class="sticky top-0 z-50 backdrop-blur-md bg-opacity-90 border-b border-slate-800 px-4 lg:px-8 py-2.5 flex items-center justify-between" style="background-color: var(--bg-card);">
+    <div class="flex items-center space-x-3.5">
+      <!-- Circuit Transistor Icon -->
+      <div class="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center space-x-2.5">
+          <h1 class="text-base lg:text-lg font-bold tracking-tight text-white flex items-center gap-2" style="color: var(--text-main);">
+            FET Bias & Q-Point Analyzer
+          </h1>
+          <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+            Lab 06 · EE01–EE09
+          </span>
+        </div>
+        <p class="text-xs hidden sm:block" style="color: var(--text-secondary);">
+          Interactive DC Operating Point, Pinch-Off Saturation & Voltage Headroom Studio
+        </p>
+      </div>
+    </div>
+
+    <!-- Active Preset Pill & Theme Toggle -->
+    <div class="flex items-center space-x-3">
+      <div id="activePresetBadge" class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-md text-xs font-mono font-medium bg-slate-800 text-slate-300 border border-slate-700">
+        Preset: EE01
+      </div>
+
+      <!-- Dark/Light Mode Button -->
+      <button id="themeToggleBtn" aria-label="Toggle Dark/Light Mode" class="p-2 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white transition-all focus:outline-none focus:ring-2 focus:ring-cyan-500/50">
+        <!-- Sun Icon (for dark mode) -->
+        <svg id="sunIcon" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+        </svg>
+        <!-- Moon Icon (for light mode) -->
+        <svg id="moonIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= MAIN LAYOUT ================= -->
+  <main class="flex-1 w-full max-w-[1720px] mx-auto p-3 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+    <!-- ================= LEFT STICKY CONTROL PANEL ================= -->
+    <aside class="lg:col-span-4 xl:col-span-3 flex flex-col space-y-4">
+      <div class="app-card rounded-xl p-4 sticky top-16 flex flex-col space-y-4 max-h-[calc(100vh-5rem)] overflow-y-auto">
+
+        <!-- 1. Device Family Selector -->
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+            FET Device Family
+          </label>
+          <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-900/60 rounded-lg border border-slate-800 text-xs font-medium">
+            <button type="button" data-device="jfet" class="device-btn py-1.5 px-2 rounded-md transition text-center font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+              JFET
+            </button>
+            <button type="button" data-device="dmosfet" class="device-btn py-1.5 px-2 rounded-md transition text-center text-slate-400 hover:text-slate-200">
+              d-MOSFET
+            </button>
+            <button type="button" data-device="emosfet" class="device-btn py-1.5 px-2 rounded-md transition text-center text-slate-400 hover:text-slate-200">
+              e-MOSFET
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Bias Topology Selector -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+              DC Bias Topology
+            </label>
+            <span id="topologyCount" class="text-[11px] text-slate-500">3 valid options</span>
+          </div>
+          <div id="biasTopologyContainer" class="flex flex-col space-y-1.5">
+            <!-- Dynamically populated via JS -->
+          </div>
+        </div>
+
+        <div class="border-t border-slate-800 pt-3"></div>
+
+        <!-- 3. Circuit Parameters Header + Reset Button -->
+        <div class="flex items-center justify-between">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+            Circuit Parameters
+          </label>
+          <button id="resetPresetBtn" type="button" title="Reset current topology to Lab 6 reference defaults" class="inline-flex items-center space-x-1.5 text-xs text-cyan-400 hover:text-cyan-300 font-medium px-2 py-1 rounded bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/20 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Reset Preset</span>
+          </button>
+        </div>
+
+        <!-- Parameter Input Controls Form -->
+        <form id="paramForm" class="flex flex-col space-y-3.5 text-xs" onsubmit="return false;">
+
+          <!-- Rail Voltage VDD -->
+          <div class="param-group" data-param="vdd">
+            <div class="flex justify-between items-center mb-1">
+              <span class="font-medium text-slate-300">Supply Rail <code class="text-cyan-400">VDD</code></span>
+              <span class="text-slate-400 text-[11px]">V</span>
+            </div>
+            <div class="flex items-center space-x-2">
+              <input type="range" id="slider_vdd" min="1" max="30" step="0.5" value="15" class="flex-1" />
+              <input type="number" id="num_vdd" min="0.1" max="50" step="0.1" value="15.0" class="w-20 px-2 py-1 bg-slate-900 border border-slate-700 rounded text-right font-mono font-medium text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+          </div>
+
+          <!-- Drain Resistor RD -->
+          <div class="param-group" data-param="rd">
+            <div class="flex justify-between items-center mb-1">
+              <span class="font-medium text-slate-300">Drain Resistor <code class="text-cyan-400">RD</code></span>
+              <span class="text-slate-400 text-[11px]">kΩ</span>
+            </div>
+            <div class="flex items-center space-x-2">
+              <input type="range" id="slider_rd" min="0.1" max="10" step="0.1" value="1.0" class="flex-1" />
+              <input type="number" id="num_rd" min="0.01" max="100" step="0.05" value="1.0" class="w-20 px-2 py-1 bg-slate-900 border border-slate-700 rounded text-right font-mono font-medium text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+          </div>
+
+          <!-- Source Resistor RS -->
+          <div class="param-group" data-param="rs">
+            <div class="flex justify-between items-center mb-1">
+              <span class="font-medium text-slate-300">Source Resistor <code class="text-cyan-400">RS</code></span>
+              <span class="text-slate-400 text-[11px]">kΩ</span>
+            </div>
+            <div class="flex items-center space-x-2">
+              <input type="range" id="slider_rs" min="0" max="5" step="0.1" value="0.0" class="flex-1" />
+              <input type="number" id="num_rs" min="0" max="50" step="0.05" value="0.0" class="w-20 px-2 py-1 bg-slate-900 border border-slate-700 rounded text-right font-mono font-medium text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+          </div>
+
+          <!-- Gate Voltage VG (Fixed bias only) -->
+          <div class="param-group" data-param="vg">
+            <div class="flex justify-between items-center mb-1">
+              <span class="font-medium text-slate-300">Gate Supply <code class="text-cyan-400">VG</code></span>
+              <span class="text-slate-400 text-[11px]">V</span>
+            </div>
+            <div class="flex items-center space-x-2">
+              <input type="range" id="slider_vg" min="-8" max="12" step="0.2" value="-1.0" class="flex-1" />
+              <input type="number" id="num_vg" min="-30" max="30" step="0.1" value="-1.0" class="w-20 px-2 py-1 bg-slate-900 border border-slate-700 rounded text-right font-mono font-medium text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+          </div>
+
+          <!-- Divider Resistor R1 (Divider bias only) -->
+          <div class="param-group" data-param="r1">
+            <div class="flex justify-between items-center mb-1">
+              <span class="font-medium text-slate-300">Divider Resistor <code class="text-cyan-400">R1</code></span>
+              <span class="text-slate-400 text-[11px]">kΩ</span>
+            </div>
+            <div class="flex items-center space-x-2">
+              <input type="range" id="slider_r1" min="10" max="1000" step="10" value="400" class="flex-1" />
+              <input type="number" id="num_r1" min="1" max="10000" step="1" value="400.0" class="w-20 px-2 py-1 bg-slate-900 border border-slate-700 rounded text-right font-mono font-medium text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+          </div>
+
+          <!-- Divider Resistor R2 (Divider bias only) -->
+          <div class="param-group" data-param="r2">
+            <div class="flex justify-between items-center mb-1">
+              <span class="font-medium text-slate-300">Divider Resistor <code class="text-cyan-400">R2</code></span>
+              <span class="text-slate-400 text-[11px]">kΩ</span>
+            </div>
+            <div class="flex items-center space-x-2">
+              <input type="range" id="slider_r2" min="10" max="1000" step="10" value="100" class="flex-1" />
+              <input type="number" id="num_r2" min="1" max="10000" step="1" value="100.0" class="w-20 px-2 py-1 bg-slate-900 border border-slate-700 rounded text-right font-mono font-medium text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+          </div>
+
+          <!-- Saturation Current IDSS (JFET/d-MOSFET) -->
+          <div class="param-group" data-param="idss">
+            <div class="flex justify-between items-center mb-1">
+              <span class="font-medium text-slate-300">Saturation Current <code class="text-cyan-400">IDSS</code></span>
+              <span class="text-slate-400 text-[11px]">mA</span>
+            </div>
+            <div class="flex items-center space-x-2">
+              <input type="range" id="slider_idss" min="1" max="25" step="0.5" value="8.0" class="flex-1" />
+              <input type="number" id="num_idss" min="0.1" max="100" step="0.1" value="8.0" class="w-20 px-2 py-1 bg-slate-900 border border-slate-700 rounded text-right font-mono font-medium text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+          </div>
+
+          <!-- Pinch-off Voltage VP (JFET/d-MOSFET) -->
+          <div class="param-group" data-param="vp">
+            <div class="flex justify-between items-center mb-1">
+              <span class="font-medium text-slate-300">Pinch-off Voltage <code class="text-cyan-400">VP</code></span>
+              <span class="text-slate-400 text-[11px]">V (negative)</span>
+            </div>
+            <div class="flex items-center space-x-2">
+              <input type="range" id="slider_vp" min="-8" max="-0.5" step="0.1" value="-4.0" class="flex-1" />
+              <input type="number" id="num_vp" min="-20" max="-0.01" step="0.1" value="-4.0" class="w-20 px-2 py-1 bg-slate-900 border border-slate-700 rounded text-right font-mono font-medium text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+          </div>
+
+          <!-- Threshold Voltage VT (e-MOSFET) -->
+          <div class="param-group" data-param="vt">
+            <div class="flex justify-between items-center mb-1">
+              <span class="font-medium text-slate-300">Threshold Voltage <code class="text-cyan-400">VT</code></span>
+              <span class="text-slate-400 text-[11px]">V (positive)</span>
+            </div>
+            <div class="flex items-center space-x-2">
+              <input type="range" id="slider_vt" min="0.5" max="8" step="0.1" value="2.0" class="flex-1" />
+              <input type="number" id="num_vt" min="0.05" max="20" step="0.1" value="2.0" class="w-20 px-2 py-1 bg-slate-900 border border-slate-700 rounded text-right font-mono font-medium text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+          </div>
+
+          <!-- Conduction Parameter K (e-MOSFET) -->
+          <div class="param-group" data-param="k">
+            <div class="flex justify-between items-center mb-1">
+              <span class="font-medium text-slate-300">Conduction Factor <code class="text-cyan-400">K</code></span>
+              <span class="text-slate-400 text-[11px]">mA/V²</span>
+            </div>
+            <div class="flex items-center space-x-2">
+              <input type="range" id="slider_k" min="0.1" max="5" step="0.05" value="1.0" class="flex-1" />
+              <input type="number" id="num_k" min="0.01" max="20" step="0.05" value="1.0" class="w-20 px-2 py-1 bg-slate-900 border border-slate-700 rounded text-right font-mono font-medium text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+          </div>
+
+        </form>
+
+      </div>
+    </aside>
+
+    <!-- ================= RIGHT WORKSPACE ================= -->
+    <section class="lg:col-span-8 xl:col-span-9 flex flex-col space-y-4">
+
+      <!-- 1. Status Banner Pill -->
+      <div id="statusBanner" class="app-card rounded-xl p-4 transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 status-pill-safe">
+        <div class="flex items-start sm:items-center space-x-3">
+          <div id="statusDot" class="w-3.5 h-3.5 rounded-full bg-emerald-500 animate-pulse-glow flex-shrink-0 mt-0.5 sm:mt-0"></div>
+          <div>
+            <div class="flex items-center space-x-2">
+              <span id="statusTitle" class="text-sm font-bold tracking-wide uppercase">
+                SATURATION (SAFE)
+              </span>
+              <span id="validModelBadge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">
+                MODEL VALID
+              </span>
+            </div>
+            <p id="statusMessage" class="text-xs text-slate-300 mt-0.5 font-sans">
+              Optimal saturation mode. Channel is pinched off at drain; acts as a controlled current source.
+            </p>
+          </div>
+        </div>
+        <div id="deviceTag" class="text-xs font-mono px-2.5 py-1 rounded bg-slate-900/50 border border-slate-700/50 text-slate-300 self-end sm:self-center whitespace-nowrap">
+          EE01 · JFET Fixed
+        </div>
+      </div>
+
+      <!-- 2. Compact KPI Grid (Monospace Tabular Numbers) -->
+      <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+        <!-- KPI 1: IDQ -->
+        <div class="app-card rounded-xl p-3 flex flex-col justify-between">
+          <div class="text-[11px] font-medium uppercase text-slate-400">Drain Current</div>
+          <div class="mt-1 flex items-baseline space-x-1">
+            <span id="kpi_idq" class="text-xl lg:text-2xl font-bold font-mono-numbers text-cyan-400">4.500</span>
+            <span class="text-xs text-slate-400 font-mono">mA</span>
+          </div>
+          <div class="text-[10px] text-slate-500 mt-1">IDQ Quiescent</div>
+        </div>
+
+        <!-- KPI 2: VGSQ -->
+        <div class="app-card rounded-xl p-3 flex flex-col justify-between">
+          <div class="text-[11px] font-medium uppercase text-slate-400">Gate-Source</div>
+          <div class="mt-1 flex items-baseline space-x-1">
+            <span id="kpi_vgsq" class="text-xl lg:text-2xl font-bold font-mono-numbers text-amber-400">-1.000</span>
+            <span class="text-xs text-slate-400 font-mono">V</span>
+          </div>
+          <div class="text-[10px] text-slate-500 mt-1">VGSQ Operating</div>
+        </div>
+
+        <!-- KPI 3: VDSQ -->
+        <div class="app-card rounded-xl p-3 flex flex-col justify-between">
+          <div class="text-[11px] font-medium uppercase text-slate-400">Drain-Source</div>
+          <div class="mt-1 flex items-baseline space-x-1">
+            <span id="kpi_vdsq" class="text-xl lg:text-2xl font-bold font-mono-numbers text-indigo-400">10.500</span>
+            <span class="text-xs text-slate-400 font-mono">V</span>
+          </div>
+          <div class="text-[10px] text-slate-500 mt-1">VDSQ Operating</div>
+        </div>
+
+        <!-- KPI 4: Node Voltages VG/VS/VD -->
+        <div class="app-card rounded-xl p-3 flex flex-col justify-between">
+          <div class="text-[11px] font-medium uppercase text-slate-400">Node Voltages</div>
+          <div class="mt-1 text-xs font-mono font-medium text-slate-200 space-y-0.5">
+            <div class="flex justify-between"><span>VD:</span><span id="kpi_vd" class="font-mono-numbers text-emerald-400">10.50 V</span></div>
+            <div class="flex justify-between"><span>VG:</span><span id="kpi_vg" class="font-mono-numbers text-amber-300">-1.00 V</span></div>
+            <div class="flex justify-between"><span>VS:</span><span id="kpi_vs" class="font-mono-numbers text-cyan-300">0.00 V</span></div>
+          </div>
+          <div class="text-[10px] text-slate-500 mt-1">Referenced to GND</div>
+        </div>
+
+        <!-- KPI 5: Upper Headroom -->
+        <div class="app-card rounded-xl p-3 flex flex-col justify-between">
+          <div class="text-[11px] font-medium uppercase text-slate-400">Upper Headroom</div>
+          <div class="mt-1 flex items-baseline space-x-1">
+            <span id="kpi_upper_headroom" class="text-xl lg:text-2xl font-bold font-mono-numbers text-emerald-400">4.500</span>
+            <span class="text-xs text-slate-400 font-mono">V</span>
+          </div>
+          <div class="text-[10px] text-slate-500 mt-1">VDD - VD (Drop)</div>
+        </div>
+
+        <!-- KPI 6: Lower Headroom -->
+        <div class="app-card rounded-xl p-3 flex flex-col justify-between">
+          <div class="text-[11px] font-medium uppercase text-slate-400">Lower Headroom</div>
+          <div class="mt-1 flex items-baseline space-x-1">
+            <span id="kpi_lower_headroom" class="text-xl lg:text-2xl font-bold font-mono-numbers text-teal-400">7.500</span>
+            <span class="text-xs text-slate-400 font-mono">V</span>
+          </div>
+          <div class="text-[10px] text-slate-500 mt-1">VDSQ - VDS,sat (<span id="kpi_vdssat">3.00</span>V)</div>
+        </div>
+      </div>
+
+      <!-- 3. Dual Plotly.js Charts (Responsive) -->
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+
+        <!-- Plot A: Transfer Curve × Bias Line -->
+        <div class="app-card rounded-xl p-3.5 flex flex-col">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center space-x-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">
+                Plot A — Transfer Characteristic × Bias Line
+              </h3>
+            </div>
+            <span class="text-[11px] font-mono text-slate-400">ID vs VGS</span>
+          </div>
+          <div id="plotTransfer" class="w-full h-[320px] rounded-lg"></div>
+        </div>
+
+        <!-- Plot B: DC Drain Load Line -->
+        <div class="app-card rounded-xl p-3.5 flex flex-col">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center space-x-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">
+                Plot B — DC Drain Load Line & Q-Point
+              </h3>
+            </div>
+            <span class="text-[11px] font-mono text-slate-400">ID vs VDS</span>
+          </div>
+          <div id="plotLoadLine" class="w-full h-[320px] rounded-lg"></div>
+        </div>
+
+      </div>
+
+      <!-- 4. Two-Column Bottom Section (Schematic + Step-by-Step Equations) -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+
+        <!-- Dynamic Inline SVG Circuit Schematic -->
+        <div class="xl:col-span-6 app-card rounded-xl p-4 flex flex-col">
+          <div class="flex items-center justify-between mb-3 border-b border-slate-800 pb-2">
+            <div class="flex items-center space-x-2">
+              <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+              </svg>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">
+                Dynamic Circuit Schematic & Live Nodes
+              </h3>
+            </div>
+            <span id="schematicTopologyLabel" class="text-[11px] font-mono font-medium px-2 py-0.5 rounded bg-slate-800 text-cyan-300 border border-slate-700">
+              JFET · Fixed Bias
+            </span>
+          </div>
+
+          <!-- SVG Container -->
+          <div class="flex-1 flex items-center justify-center p-1 bg-slate-950/40 rounded-lg border border-slate-800/80 overflow-hidden min-h-[300px]">
+            <svg id="circuitSvg" viewBox="0 0 480 360" class="w-full h-auto max-h-[340px]" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <!-- Arrow Marker for JFET Gate / MOSFET Substrate -->
+                <marker id="arrow-in" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                  <path d="M 0 1 L 7 4 L 0 7 z" fill="#38bdf8" />
+                </marker>
+                <marker id="arrow-out" markerWidth="8" markerHeight="8" refX="2" refY="4" orient="auto">
+                  <path d="M 7 1 L 0 4 L 7 7 z" fill="#38bdf8" />
+                </marker>
+              </defs>
+
+              <!-- ================= TOP VDD RAIL ================= -->
+              <line x1="80" y1="40" x2="380" y2="40" class="schematic-wire" />
+              <circle cx="280" cy="40" r="3.5" class="schematic-node" />
+              <!-- Live VDD Callout Pill -->
+              <g id="svg_vdd_callout" transform="translate(280, 22)">
+                <rect x="-42" y="-14" width="84" height="18" rx="4" fill="#0f172a" stroke="#06b6d4" stroke-width="1.2" />
+                <text x="0" y="-1" text-anchor="middle" class="schematic-node-pill" id="svg_txt_vdd">VDD=15.0V</text>
+              </g>
+
+              <!-- ================= DRAIN RESISTOR RD ================= -->
+              <line x1="280" y1="40" x2="280" y2="70" class="schematic-wire" />
+              <!-- Resistor RD symbol -->
+              <rect x="272" y="70" width="16" height="40" rx="2" class="schematic-resistor" />
+              <text x="300" y="94" class="schematic-text" id="svg_txt_rd">RD 1.0k</text>
+              <line x1="280" y1="110" x2="280" y2="140" class="schematic-wire" />
+
+              <!-- Live Drain Node (VD) -->
+              <circle cx="280" cy="140" r="3.5" class="schematic-node" />
+              <g id="svg_vd_callout" transform="translate(332, 140)">
+                <rect x="-35" y="-10" width="70" height="20" rx="4" fill="#0f172a" stroke="#10b981" stroke-width="1.2" />
+                <text x="0" y="4" text-anchor="middle" class="schematic-node-pill" style="fill: #34d399;" id="svg_txt_vd">VD=10.5V</text>
+              </g>
+
+              <!-- ================= TRANSISTOR DYNAMIC GROUP ================= -->
+              <g id="svgTransistorGroup">
+                <!-- Rendered dynamically by app.js: JFET, d-MOSFET, or e-MOSFET -->
+              </g>
+
+              <!-- ================= SOURCE RESISTOR RS ================= -->
+              <!-- Live Source Node (VS) -->
+              <circle cx="280" cy="220" r="3.5" class="schematic-node" />
+              <g id="svg_vs_callout" transform="translate(332, 220)">
+                <rect x="-35" y="-10" width="70" height="20" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2" />
+                <text x="0" y="4" text-anchor="middle" class="schematic-node-pill" id="svg_txt_vs">VS=0.0V</text>
+              </g>
+
+              <line x1="280" y1="220" x2="280" y2="245" class="schematic-wire" />
+              <!-- Resistor RS symbol -->
+              <g id="svgRsGroup">
+                <rect x="272" y="245" width="16" height="40" rx="2" class="schematic-resistor" />
+                <text x="300" y="269" class="schematic-text" id="svg_txt_rs">RS 0.0k</text>
+                <line x1="280" y1="285" x2="280" y2="315" class="schematic-wire" />
+              </g>
+
+              <!-- Ground at Source -->
+              <g id="svgGndSource" transform="translate(280, 315)">
+                <line x1="0" y1="0" x2="0" y2="10" class="schematic-ground" />
+                <line x1="-12" y1="10" x2="12" y2="10" class="schematic-ground" stroke-width="2.5" />
+                <line x1="-8" y1="14" x2="8" y2="14" class="schematic-ground" stroke-width="2" />
+                <line x1="-3" y1="18" x2="3" y2="18" class="schematic-ground" stroke-width="1.5" />
+              </g>
+
+              <!-- ================= GATE TOPOLOGY GROUP ================= -->
+              <!-- Live Gate Node (VG) -->
+              <circle cx="180" cy="180" r="3.5" class="schematic-node" />
+              <g id="svg_vg_callout" transform="translate(130, 160)">
+                <rect x="-35" y="-10" width="70" height="20" rx="4" fill="#0f172a" stroke="#f59e0b" stroke-width="1.2" />
+                <text x="0" y="4" text-anchor="middle" class="schematic-node-pill" style="fill: #fbbf24;" id="svg_txt_vg">VG=-1.0V</text>
+              </g>
+
+              <!-- Gate to transistor connection line -->
+              <line x1="180" y1="180" x2="240" y2="180" class="schematic-wire" />
+
+              <!-- Dynamic Gate Circuit Branch (Divider, Fixed, Self, Feedback) -->
+              <g id="svgGateBranch">
+                <!-- Injected via app.js -->
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Step-by-Step Mathematical Derivation Card -->
+        <div class="xl:col-span-6 app-card rounded-xl p-4 flex flex-col">
+          <div class="flex items-center justify-between mb-3 border-b border-slate-800 pb-2">
+            <div class="flex items-center space-x-2">
+              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+              </svg>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">
+                Step-by-Step Mathematical Derivation
+              </h3>
+            </div>
+            <span class="text-[11px] font-mono text-slate-400">Exact Symbolic Analytical Steps</span>
+          </div>
+
+          <!-- Monospace Scrollable Derivation Log -->
+          <div id="derivationContainer" class="flex-1 bg-slate-950/50 rounded-lg p-2.5 overflow-y-auto max-h-[300px] border border-slate-800/80 flex flex-col space-y-1">
+            <!-- Equations rendered dynamically here -->
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Pass Python Topologies and Presets safely to window -->
+  <script>
+    window.SUPPORTED_TOPOLOGIES = {{ topologies | tojson }};
+    window.REFERENCE_PRESETS = {{ presets | tojson }};
+  </script>
+
+  <!-- Main JavaScript App -->
+  <script src="/static/app.js"></script>
+</body>
+</html>
