@@ -414,3 +414,37 @@ The quadratic equation arises from substituting linear KVL into the parabolic tr
 - In JFETs/d-MOSFETs, the physical branch requires $V_P \le V_{GS} \le 0$ (or $V_{GS} \ge V_P$). When $V_{GS} < V_P$, the channel is completely pinched off ($I_D = 0$). The mathematical second root almost always falls on the unphysical reverse parabola where $V_{GS} < V_P$, which mathematically yields $I_D > 0$ only because squaring a negative quantity yields a positive number.
 - In e-MOSFETs, conduction requires $V_{GS} \ge V_T$. The second root corresponds to the non-existent inversion branch where $V_{GS} < V_T$ (sub-threshold cutoff) or yields a negative current $I_D < 0$, both of which violate semiconductor charge transport laws.  
 Thus, filtering roots via $V_{GS} \ge V_P$ (JFET) or $V_{GS} \ge V_T$ (e-MOSFET) reliably discards mathematical artifacts and identifies the true physical state.
+
+---
+
+## 8. Graphical Evidence (Screenshots)
+
+High-resolution browser captures were acquired from the live Lab 06 Flask Web UI running in Chromium at $1440 \times 1050$ viewport resolution via Playwright. These screenshots provide end-to-end visual verification of Plotly.js dual-curve interaction, dynamic SVG circuit schematics, live node callout pills, 6-tier status banners, and step-by-step mathematical derivations.
+
+---
+
+### 8.1 EE02: JFET Self-Bias in Safe Active Saturation
+![EE02 JFET Self-Bias Saturation](screenshots/ee02_jfet_self_saturation.png)
+
+*Figure 8.1: Default reference preset EE02 (N-Channel JFET Self-Bias) operating in healthy saturation mode ($V_{DD} = 15.0\text{ V}$, $R_D = 2.0\text{ k}\Omega$, $R_S = 1.0\text{ k}\Omega$, $I_{DSS} = 8.0\text{ mA}$, $V_P = -4.0\text{ V}$). The UI displays the emerald `SATURATION (SAFE)` status banner with $+7.000\text{ V}$ lower headroom. Plot A depicts the quadratic Shockley transfer curve intersecting the linear self-bias line ($V_{GS} = -I_D R_S$) at quiescent point $Q(-2.00\text{ V}, 2.00\text{ mA})$. Plot B depicts the DC drain load line and Q-point ($V_{DSQ} = 9.00\text{ V}$) comfortably right of the dashed red pinch-off line ($V_{DS,\text{sat}} = 2.00\text{ V}$). The dynamic SVG schematic displays the JFET symbol with gate arrow, live node callouts ($V_D = 11.00\text{ V}$, $V_S = 2.00\text{ V}$, $V_G = 0.00\text{ V}$), and the mathematical derivation rejecting the unphysical cutoff root.*
+
+---
+
+### 8.2 EE09: e-MOSFET Drain-to-Gate Feedback Bias
+![EE09 e-MOSFET Drain Feedback](screenshots/ee09_emosfet_feedback.png)
+
+*Figure 8.2: Reference preset EE09 (N-Channel Enhancement MOSFET Drain Feedback Bias, $V_{DD} = 12.0\text{ V}$, $R_D = 2.0\text{ k}\Omega$, $V_T = 2.0\text{ V}$, $K = 1.0\text{ mA/V}^2$). The dynamic SVG schematic renders the authentic 3-segment dashed inversion channel e-MOSFET symbol with dielectric gate plate and the dedicated drain-to-gate feedback wire ($V_G = V_D$). Plot A shows the square-law conduction parabola $I_D = K(V_{GS} - V_T)^2$ intersecting the feedback bias constraint line at $Q(4.00\text{ V}, 4.00\text{ mA})$. Plot B verifies $V_{DSQ} = 4.00\text{ V}$ exceeds $V_{DS,\text{sat}} = 2.00\text{ V}$ with $+2.000\text{ V}$ lower headroom, confirming that drain feedback unconditionally enforces active saturation.*
+
+---
+
+### 8.3 EE07: e-MOSFET Fixed Bias in Sub-Threshold Cutoff
+![EE07 e-MOSFET Cutoff](screenshots/ee07_emosfet_cutoff.png)
+
+*Figure 8.3: Preset EE07 (N-Channel e-MOSFET Fixed Bias) under sub-threshold gate bias starvation with $V_G = 1.5\text{ V} < V_T = 2.0\text{ V}$ ($V_{DD} = 15.0\text{ V}$, $R_D = 2.0\text{ k}\Omega$). The analyzer triggers the cyan `CUTOFF` diagnostic banner confirming zero channel inversion charge and $I_{DQ} = 0.000\text{ mA}$. Quiescent node voltages reflect open-circuit cutoff: zero drop across $R_D$ yields $V_D = V_{DSQ} = 15.000\text{ V}$ and zero upper headroom. Plot A shows the vertical fixed-bias line resting below threshold with Q-point at $(1.50\text{ V}, 0.00\text{ mA})$, while Plot B highlights the load line intercept at $(15.00\text{ V}, 0.00\text{ mA})$.*
+
+---
+
+### 8.4 EE02: JFET Self-Bias in Ohmic / Triode Region
+![EE02 JFET Ohmic Warning](screenshots/ee02_ohmic_warning.png)
+
+*Figure 8.4: Preset EE02 (N-Channel JFET Self-Bias) subjected to rail starvation with $V_{DD} = 7.0\text{ V}$ ($R_D = 2.0\text{ k}\Omega$, $R_S = 1.0\text{ k}\Omega$, $I_{DSS} = 8.0\text{ mA}$, $V_P = -4.0\text{ V}$). The analyzer triggers the amber `WARNING (OHMIC REGION)` banner with negative lower headroom ($-1.000\text{ V} < 0\text{ V}$). Plot B demonstrates that the quiescent operating point $Q(1.00\text{ V}, 2.00\text{ mA})$ has crossed to the left of the critical dashed red saturation boundary ($V_{DS,\text{sat}} = 2.00\text{ V}$). The channel de-pinches and behaves as a linear voltage-controlled resistor rather than a saturated current source.*
